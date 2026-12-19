@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export const speeds = {
   slow: { label: "Повільна", interval: 42 },
@@ -17,10 +17,15 @@ export function Dialogue({
   speed: Speed;
   next: () => void;
 }) {
-  const glyphs = Array.from(text);
+  const glyphs = useMemo(() => Array.from(text), [text]);
   const [shown, setShown] = useState(0);
   const interval = speeds[speed].interval;
   const complete = interval === 0 || shown >= glyphs.length;
+  function interact(tapCount: number) {
+    if (tapCount > 1) return;
+    if (complete) next();
+    else setShown(glyphs.length);
+  }
   useEffect(() => {
     if (complete) return;
     const timer = window.setInterval(
@@ -32,7 +37,12 @@ export function Dialogue({
 
   return (
     <>
-      <p className="dialogue-text">
+      <p
+        className="dialogue-text"
+        onClick={(event) => {
+          if (!window.getSelection()?.toString()) interact(event.detail);
+        }}
+      >
         {complete ? (
           text
         ) : (
@@ -47,10 +57,7 @@ export function Dialogue({
           </span>
         )}
       </p>
-      <button
-        className="continue"
-        onClick={() => (complete ? next() : setShown(glyphs.length))}
-      >
+      <button className="continue" onClick={(event) => interact(event.detail)}>
         {complete ? "Далі" : "Показати текст"} <span aria-hidden="true">→</span>
       </button>
     </>

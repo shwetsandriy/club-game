@@ -7,6 +7,7 @@ const files = [
   "./index.html",
   "./manifest.webmanifest",
   ...(await readdir("dist/icons")).map((file) => "./icons/" + file),
+  ...(await readdir("dist/art")).map((file) => "./art/" + file),
   ...Object.values(manifest)
     .flatMap((entry) => [entry.file, ...(entry.css ?? [])])
     .map((file) => "./" + file),
@@ -31,7 +32,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
   event.respondWith(caches.open(cacheName).then(async cache =>
-    (await cache.match(event.request)) ||
+    // Precached same-origin files are static and have no request-specific variants.
+    (await cache.match(event.request, { ignoreVary: true })) ||
     (event.request.mode === 'navigate' ? await cache.match('./index.html') : undefined) ||
     fetch(event.request)
   ));

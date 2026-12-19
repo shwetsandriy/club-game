@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { backgrounds, characters } from "./assets";
+import { Artwork } from "./Artwork";
 import { Dialogue, speeds, type Speed } from "./Dialogue";
 import { advance, compileEpisode, start, type Progress } from "./engine";
 import { read, write } from "./persistence";
@@ -26,27 +26,6 @@ function loadSettings() {
   }
 }
 
-function Artwork({
-  location,
-  speaker,
-}: {
-  location: string;
-  speaker?: string;
-}) {
-  const art = backgrounds[location] ?? backgrounds.menu;
-  const portrait = speaker && characters[speaker]?.portrait;
-  return (
-    <div className={`scene ${art.theme}`} aria-hidden="true">
-      {art.image && <img className="backdrop" src={art.image} alt="" />}
-      <div className="weather" />
-      <div className="room">
-        <span>{art.symbol}</span>
-      </div>
-      {portrait && <img className="portrait" src={portrait} alt="" />}
-    </div>
-  );
-}
-
 export function App() {
   const [loaded] = useState(() => read(episode));
   const [progress, setProgress] = useState(loaded.progress);
@@ -57,8 +36,17 @@ export function App() {
   const [confirm, setConfirm] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const lastStep = useRef<Progress | null>(null);
   const node = progress && episode.nodes.get(progress.current);
   const finished = node?.kind === "episodeEnd";
+  const location =
+    screen === "game" && node
+      ? node.kind === "episodeEnd"
+        ? "s5"
+        : (node.background ?? node.scene.id)
+      : screen === "settings" || screen === "history"
+        ? "s4"
+        : "menu";
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -103,9 +91,12 @@ export function App() {
   }
 
   function step(option?: string) {
-    if (!progress) return;
+    if (!progress || lastStep.current === progress || confirm) return;
     const next = advance(episode, progress, option);
-    if (next !== progress) commit(next);
+    if (next !== progress) {
+      lastStep.current = progress;
+      commit(next);
+    }
   }
 
   function menu() {
@@ -115,19 +106,32 @@ export function App() {
 
   return (
     <div
-      className={settings.still ? "shell still" : "shell"}
+      className={`shell ${screen}-screen${screen === "game" && finished ? " finale" : ""}${settings.still ? " still" : ""}`}
       style={{ fontSize: settings.font }}
     >
+      <Artwork
+        location={location}
+        speaker={
+          screen === "game" && node?.kind === "dialogue"
+            ? node.speaker
+            : undefined
+        }
+        moment={
+          screen === "game" && node?.id === "episode-01/s5/line-24"
+            ? "return-pressure"
+            : undefined
+        }
+      />
       {screen === "menu" && (
-        <>
-          <Artwork location="menu" />
-          <section className="end cover">
+        <section className="end cover">
+          <div className="masthead">
             <h1 ref={heading} tabIndex={-1}>
               Готель для
               <br />
-              кінця світу
+              <span>кінця світу</span>
             </h1>
-            <p>Порожній номер</p>
+          </div>
+          <nav className="cover-actions" aria-label="Головне меню">
             {progress && (
               <button className="primary" onClick={() => setScreen("game")}>
                 {finished ? "Підсумок серії" : "Продовжити"}
@@ -136,22 +140,28 @@ export function App() {
             <button className={progress ? "" : "primary"} onClick={newGame}>
               Нова гра
             </button>
-            <button onClick={() => setScreen("episodes")}>Серії</button>
-            <button onClick={showSettings}>Налаштування</button>
-          </section>
-        </>
+            <div className="menu-links">
+              <button onClick={() => setScreen("episodes")}>Серії</button>
+              <button onClick={showSettings}>Налаштування</button>
+            </div>
+          </nav>
+        </section>
       )}
       {screen === "episodes" && (
         <section className="end">
-          <button onClick={menu}>← До меню</button>
+          <button className="back-link" onClick={menu}>
+            ← До меню
+          </button>
           <h1 ref={heading} tabIndex={-1}>
             Серії
           </h1>
           <button
-            className="primary"
+            className="episode-ticket"
             onClick={() => (progress ? setScreen("game") : begin())}
           >
-            1. {episode.title}
+            <span>Серія I</span>
+            <strong>{episode.title}</strong>
+            <span aria-hidden="true">→</span>
           </button>
           <p>Наступні серії з’являться згодом.</p>
         </section>
@@ -160,8 +170,7 @@ export function App() {
         node &&
         (node.kind === "episodeEnd" ? (
           <>
-            <Artwork location="s5" />
-            <section className="end">
+            <section className="end finale-panel">
               <h1 ref={heading} tabIndex={-1}>
                 Порожній номер
               </h1>
@@ -177,56 +186,58 @@ export function App() {
           <>
             <header>
               <button onClick={menu}>Меню</button>
-              <span>Серія 1</span>
+              <span>{episode.title}</span>
               <button onClick={() => setScreen("history")}>Історія</button>
             </header>
-            <Artwork
-              location={node.background ?? node.scene.id}
-              speaker={node.kind === "dialogue" ? node.speaker : undefined}
-            />
-            <article key={node.id} className={node.kind}>
-              <div className="place">{node.scene.title}</div>
-              <h2
-                ref={heading}
-                tabIndex={-1}
-                className={
-                  node.kind !== "choice" && node.speaker ? "" : "sr-only"
-                }
-              >
-                {node.kind === "choice"
-                  ? "Вибір"
-                  : (node.speaker ?? "Опис сцени")}
-              </h2>
-              {node.kind === "choice" ? (
-                <>
-                  <p>{personalize(node.text)}</p>
-                  <div className="options">
-                    {node.options.map((option) => (
-                      <button key={option.id} onClick={() => step(option.id)}>
-                        {personalize(option.label)}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <Dialogue
-                  text={personalize(node.text)}
-                  speed={settings.still ? "instant" : settings.speed}
-                  next={() => step()}
-                />
-              )}
-            </article>
-            <footer>
-              <span>{episode.title}</span>
-              <button aria-label="Налаштування" onClick={showSettings}>
-                Aa
-              </button>
-            </footer>
+            <div className="reading">
+              <article key={node.id} className={node.kind}>
+                <div className="place">{node.scene.title}</div>
+                <h2
+                  ref={heading}
+                  tabIndex={-1}
+                  className={
+                    node.kind !== "choice" && node.speaker ? "" : "sr-only"
+                  }
+                >
+                  {node.kind === "choice"
+                    ? "Вибір"
+                    : (node.speaker ?? "Опис сцени")}
+                </h2>
+                {node.kind === "choice" ? (
+                  <>
+                    <p>{personalize(node.text)}</p>
+                    <div className="options">
+                      {node.options.map((option) => (
+                        <button key={option.id} onClick={() => step(option.id)}>
+                          <span className="choice-marker" aria-hidden="true">
+                            —
+                          </span>
+                          <span>{personalize(option.label)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <Dialogue
+                    text={personalize(node.text)}
+                    speed={settings.still ? "instant" : settings.speed}
+                    next={() => step()}
+                  />
+                )}
+              </article>
+              <footer>
+                <button aria-label="Налаштування" onClick={showSettings}>
+                  Aa
+                </button>
+              </footer>
+            </div>
           </>
         ))}
       {screen === "history" && (
         <section className="log">
-          <button onClick={() => setScreen("game")}>← До гри</button>
+          <button className="back-link" onClick={() => setScreen("game")}>
+            ← До гри
+          </button>
           <h1 ref={heading} tabIndex={-1}>
             Історія
           </h1>
@@ -265,7 +276,9 @@ export function App() {
       )}
       {screen === "settings" && (
         <section className="end settings">
-          <button onClick={() => setScreen(returnTo)}>← Назад</button>
+          <button className="back-link" onClick={() => setScreen(returnTo)}>
+            ← Назад
+          </button>
           <h1 ref={heading} tabIndex={-1}>
             Налаштування
           </h1>
@@ -305,7 +318,7 @@ export function App() {
               ))}
             </select>
           </label>
-          <label>
+          <label className="toggle">
             <input
               type="checkbox"
               checked={settings.still}
