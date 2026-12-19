@@ -1,0 +1,356 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #151719;
+  color: #f4eee4;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#app {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: auto;
+  background: linear-gradient(180deg, #222d31, #171a1d 55%, #111314);
+}
+header,
+footer {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font: 11px system-ui;
+  letter-spacing: 0.16em;
+  color: #d4c29c;
+}
+button {
+  color: inherit;
+  background: transparent;
+  border: 1px solid #897957;
+  border-radius: 3px;
+  padding: 12px 16px;
+  font: inherit;
+  cursor: pointer;
+}
+header button,
+footer button {
+  border: 0;
+  padding: 10px;
+}
+.scene {
+  height: 34svh;
+  min-height: 210px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 72% 33%,
+      #ffe6ae 0 2%,
+      #f2c97e 3% 5%,
+      transparent 6%
+    ),
+    linear-gradient(155deg, transparent 0 45%, #283336 46% 60%, #171c1f 61%),
+    linear-gradient(180deg, #34474d, #202628 70%, #171a1d);
+}
+.scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #171a1d 0%, transparent 45%),
+    repeating-linear-gradient(112deg, transparent 0 18px, #ffffff12 19px 20px);
+}
+.room {
+  position: absolute;
+  right: 22%;
+  top: 16%;
+  width: 100px;
+  height: 114px;
+  border: 3px solid #78694c;
+  box-shadow:
+    inset 0 0 24px #ffd98b55,
+    0 0 45px #f2c97e35;
+  display: grid;
+  place-items: center;
+  color: #ecd29e;
+  z-index: 1;
+}
+.weather {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  color: #dfe7e8;
+  z-index: 1;
+  letter-spacing: 1em;
+}
+article {
+  padding: 14px 24px 24px;
+  flex: 1;
+  font-size: var(--size);
+  line-height: 1.65;
+  display: flex;
+  flex-direction: column;
+}
+.place {
+  color: #c7b78f;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font: 11px system-ui;
+  margin: 8px 0 22px;
+}
+h2 {
+  font-size: 17px;
+  color: #dfc48e;
+  margin: 0 0 5px;
+}
+p {
+  margin: 0 0 20px;
+}
+.continue {
+  margin-top: auto;
+  align-self: flex-end;
+  min-width: 125px;
+  color: #e8d6ae;
+}
+.continue b {
+  padding-left: 20px;
+}
+.options {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.options button {
+  text-align: left;
+  line-height: 1.4;
+  padding: 14px 16px;
+  border-color: #635b49;
+  background: #ffffff08;
+}
+.options button:active,
+button:hover {
+  background: #b49a6340;
+}
+footer {
+  border-top: 1px solid #ffffff10;
+}
+.end,
+.log {
+  margin: auto;
+  padding: 32px;
+  max-width: 580px;
+  width: 100%;
+  line-height: 1.65;
+}
+.end h1,
+.log h1 {
+  font-size: 38px;
+  font-weight: 400;
+  color: #e4d1a4;
+}
+.end small {
+  color: #cab988;
+  letter-spacing: 0.18em;
+}
+.end button {
+  display: block;
+  margin: 12px 0;
+  min-width: 190px;
+}
+.log {
+  margin: 0 auto;
+  overflow: auto;
+}
+.log p {
+  border-bottom: 1px solid #ffffff20;
+  padding: 14px 0;
+}
+.log b {
+  color: #e2c68c;
+}
+@media (min-height: 800px) {
+  .scene {
+    height: 40svh;
+  }
+}
+@media (max-width: 390px) {
+  article {
+    padding: 10px 18px 20px;
+  }
+  .scene {
+    min-height: 190px;
+  }
+}
+html {
+  color-scheme: dark;
+}
+.shell {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button {
+  min-height: 44px;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #f3d294;
+  outline-offset: 3px;
+}
+h1:focus,
+h2:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cover {
+  margin: 0 auto auto;
+}
+.cover h1 {
+  font-size: clamp(2.7rem, 8vw, 4.25rem);
+  line-height: 1;
+}
+.cover p {
+  color: #c8bb9f;
+}
+.primary {
+  background: #dac08a;
+  color: #211b14;
+  border-color: #dac08a;
+}
+.primary:hover {
+  background: #eed9ae;
+}
+.scene {
+  flex: none;
+}
+.scene .weather {
+  inset: 0;
+  background: radial-gradient(circle, #eee9d777 0 1px, transparent 2px) 0 0 /
+    41px 57px;
+  opacity: 0.35;
+  animation: flurry 18s linear infinite;
+}
+.scene .room {
+  border-radius: 50% 50% 2px 2px;
+  font-size: 1.5rem;
+}
+.scene.dining {
+  background: radial-gradient(
+    ellipse at 64% 55%,
+    #b4844b,
+    #55352b 32%,
+    #221c21 75%
+  );
+}
+.scene.corridor {
+  background: repeating-linear-gradient(100deg, #263e42 0 13%, #19292e 15% 27%);
+}
+.scene.bedroom {
+  background: radial-gradient(
+    ellipse at 70% 48%,
+    #ae8356,
+    #3b414f 36%,
+    #202534 73%
+  );
+}
+.scene.cellar {
+  background: radial-gradient(
+    ellipse at 58% 58%,
+    #855443,
+    #302d35 35%,
+    #171924 70%
+  );
+}
+.scene:not(.road) .weather {
+  display: none;
+}
+.thought p {
+  font-style: italic;
+  color: #dcd3ef;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.backdrop ~ .room,
+.backdrop ~ .weather {
+  display: none;
+}
+article {
+  overflow-wrap: anywhere;
+}
+.settings label {
+  display: block;
+  margin: 1rem 0;
+}
+.settings select {
+  padding: 0.45rem;
+  font: inherit;
+}
+dialog {
+  width: min(90vw, 27rem);
+  background: #212629;
+  border: 1px solid #897957;
+  color: inherit;
+  padding: 1.5rem;
+}
+dialog::backdrop {
+  background: #090b0dc9;
+}
+dialog button {
+  margin: 0.25rem;
+}
+.warning {
+  margin: 0;
+  padding: 0.75rem 1.5rem;
+  color: #ffdb91;
+}
+@keyframes flurry {
+  to {
+    background-position: 82px 171px;
+  }
+}
+.still *,
+.still *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .weather {
+    animation: none;
+  }
+}
+@media (max-height: 650px) {
+  .scene {
+    height: 25svh;
+    min-height: 140px;
+  }
+}
+.unrevealed {
+  visibility: hidden;
+}
+.portrait {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  margin: auto;
+  height: 92%;
+  max-width: 100%;
+  pointer-events: none;
+  object-fit: contain;
+}

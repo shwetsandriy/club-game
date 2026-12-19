@@ -1,0 +1,5 @@
+dist/
+coverage/
+test-results/
+artifacts/
+episode1-source.txt
