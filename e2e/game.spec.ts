@@ -119,7 +119,7 @@ test("plays the episode, resumes the branch, and records mobile screenshots", as
   for (const file of expressions) expect(portraits.has(file), file).toBe(true);
   await page.getByRole("button", { name: "Історія" }).click();
   await expect(
-    page.getByText("Настільки, що він почав повертати гостям їхні ключі."),
+    page.getByText("Настільки, що почав повертати гостям їхні ключі."),
   ).toBeVisible();
   await shot("05-history");
   expect(errors).toEqual([]);

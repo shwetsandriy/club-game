@@ -1,7 +1,7 @@
 export const personalization = {
   heroineName: "Софія",
   maleLeadName: "Андрій",
-  favoriteDrink: "кава",
+  favoriteDrink: "каву",
   favoriteFood: "суші",
   personalJoke: "",
   personalMemory: "",
