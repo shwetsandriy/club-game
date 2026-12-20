@@ -172,7 +172,13 @@ test("reopens the production build offline after caching", async ({
       new URL(request.url).pathname.split("/").at(-1),
     );
   });
-  expect(cached.length).toBeGreaterThanOrEqual(17);
+  expect(cached).toEqual(
+    expect.arrayContaining([
+      "cg-room-17.webp",
+      "cg-tea-for-two.webp",
+      "cg-room-23.webp",
+    ]),
+  );
   for (const actor of Object.values(characters)) {
     for (const url of Object.values(actor.portraits))
       expect(cached).toContain(url.split("/").at(-1));

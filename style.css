@@ -126,6 +126,13 @@ h2 {
   background: var(--ink);
   animation: cg-zoom 18s ease-out both;
 }
+/* Keep the lever and both figures inside the frame on tall phones. */
+@media (max-aspect-ratio: 3/5) {
+  .cinematic img:is([src$="/cg-room-17.webp"], [src$="/cg-room-23.webp"]) {
+    object-fit: contain;
+    object-position: center 8%;
+  }
+}
 .cinematic .incoming {
   animation:
     appear 320ms ease-in-out both,
