@@ -30,6 +30,8 @@ npm run test:e2e
 
 ## Як продовжити розробку
 
+- [Емоції, додаткові образи та позиції персонажів](docs/CHARACTER_EXPRESSIONS.md).
+
 - [Архітектура та збереження](docs/ARCHITECTURE.md).
 - [Як створити сцену, вибір або серію](docs/STORY_FORMAT.md).
 - [Як додати персонажа, фон або портрет](docs/ASSET_GUIDE.md).

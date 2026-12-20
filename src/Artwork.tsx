@@ -1,54 +1,78 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { backgrounds, characters } from "./assets";
+import type { Cinematic, Episode, Node } from "./engine";
+import {
+  composition,
+  failedImages,
+  preload,
+  sourceFor,
+  type Actor,
+} from "./staging";
 
 function Layer({
   source,
   className,
-  eager,
+  actor,
 }: {
   source?: string;
   className: string;
-  eager?: boolean;
+  actor?: Actor;
 }) {
-  const [layers, setLayers] = useState({
-    current: source,
-    outgoing: undefined as string | undefined,
-  });
-  const [ready, setReady] = useState(() => new Set<string>());
-  if (source !== layers.current)
-    setLayers({
-      current: source,
-      outgoing:
-        layers.current && ready.has(layers.current)
-          ? layers.current
-          : layers.outgoing,
-    });
-  const waiting = Boolean(source && !ready.has(source));
-  function markReady(url: string) {
-    setReady((previous) =>
-      previous.has(url) ? previous : new Set([...previous, url]),
-    );
+  const url = actor ? sourceFor(actor) : source;
+  const [visible, setVisible] = useState<string>();
+  const [previous, setPrevious] = useState<string>();
+  const [broken, setBroken] = useState<string>();
+  const target = url === broken ? undefined : url;
+  if (target && target === previous) {
+    setVisible(target);
+    setPrevious(visible);
   }
-
+  const waiting = !!target && target !== visible;
+  if (!target && visible) {
+    setPrevious(visible);
+    setVisible(undefined);
+  }
+  const outgoing = waiting ? visible : previous;
+  const person = actor && characters[actor.character];
   return (
-    <div className={`${className}${waiting ? " awaiting-art" : ""}`}>
-      {[
-        layers.outgoing === source ? undefined : layers.outgoing,
-        layers.current,
-      ].map(
-        (url, index) =>
-          url && (
+    <div
+      className={className + (waiting ? " awaiting-art" : "")}
+      data-character={actor?.character}
+      data-emotion={actor?.emotion ?? (actor ? "neutral" : undefined)}
+      data-position={actor?.position}
+      style={
+        person
+          ? {
+              translate: (person.x ?? 0) + "% " + (person.y ?? 0) + "%",
+              scale: person.scale ?? 1,
+            }
+          : undefined
+      }
+    >
+      {[outgoing === target ? undefined : outgoing, target].map(
+        (src, index) =>
+          src && (
             <img
-              key={url}
-              className={index === 0 ? "outgoing" : "incoming"}
-              src={url}
+              key={src}
+              src={src}
               alt=""
-              fetchPriority={eager ? "high" : "auto"}
-              decoding="async"
-              onLoad={() => markReady(url)}
+              decoding={className === "cinematic" ? "sync" : "async"}
+              className={index === 0 ? "outgoing" : "incoming"}
+              onAnimationEnd={() => {
+                if (index === 0 && !waiting) setPrevious(undefined);
+              }}
+              onLoad={() => {
+                if (index === 1 && visible !== src) {
+                  setPrevious(visible);
+                  setVisible(src);
+                }
+              }}
               onError={(event) => {
                 event.currentTarget.hidden = true;
-                markReady(url);
+                if (index === 1) {
+                  failedImages.add(src);
+                  setBroken(src);
+                }
               }}
             />
           ),
@@ -59,29 +83,35 @@ function Layer({
 
 export function Artwork({
   location,
-  speaker,
-  moment,
+  cg,
+  node,
+  episode,
 }: {
   location: string;
-  speaker?: string;
-  moment?: string;
+  cg?: Cinematic;
+  node?: Node;
+  episode: Episode;
 }) {
   const art = backgrounds[location] ?? backgrounds.menu;
-  const portrait = speaker ? characters[speaker]?.portrait : undefined;
+  const { active, companion } = composition(node);
+  const effect = node && "visualEffect" in node ? node.visualEffect : undefined;
+  useEffect(() => {
+    if (node) preload(episode, node);
+  }, [episode, node]);
   return (
     <div
-      className={`scene ${art.theme}${moment ? " " + moment : ""}`}
+      className={["scene", art.theme, effect, companion && "paired"]
+        .filter(Boolean)
+        .join(" ")}
       data-location={location}
       aria-hidden="true"
     >
-      <Layer
-        source={art.image}
-        className="backdrop"
-        eager={location === "menu"}
-      />
+      <Layer source={art.image} className="backdrop" />
       <div className="ambient" />
       <div className="weather" />
-      <Layer source={portrait} className="portrait" />
+      {companion && <Layer actor={companion} className="portrait secondary" />}
+      <Layer actor={active} className="portrait active" />
+      <Layer source={cg?.image} className="cinematic" />
       <div className="vignette" />
     </div>
   );

@@ -1,4 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { characters } from "../src/assets";
+
+const expressions = [
+  "heroine-serious",
+  "heroine-surprised",
+  "heroine-worried",
+  "caretaker-serious",
+  "caretaker-smirk",
+  "caretaker-worried",
+].map((name) => name + ".webp");
 
 test("plays the episode, resumes the branch, and records mobile screenshots", async ({
   page,
@@ -102,8 +112,11 @@ test("plays the episode, resumes the branch, and records mobile screenshots", as
     "s4",
     "s5",
   ]);
-  expect(portraits.size).toBe(5);
+  for (const id of ["heroine", "caretaker", "agatha", "felix", "morel"]) {
+    expect([...portraits].some((file) => file.startsWith(id + "-"))).toBe(true);
+  }
   expect(thoughtCaptured && narrationCaptured).toBe(true);
+  for (const file of expressions) expect(portraits.has(file), file).toBe(true);
   await page.getByRole("button", { name: "Історія" }).click();
   await expect(
     page.getByText("Настільки, що він почав повертати гостям їхні ключі."),
@@ -147,7 +160,7 @@ test("reopens the production build offline after caching", async ({
     undefined,
     { timeout: 15000 },
   );
-  await page.evaluate(async () => {
+  const cached = await page.evaluate(async () => {
     const names = await caches.keys();
     const cache = await caches.open(
       names.find((name) => name.startsWith("hotel-"))!,
@@ -155,9 +168,15 @@ test("reopens the production build offline after caching", async ({
     const assets = (await cache.keys()).filter((request) =>
       request.url.endsWith(".webp"),
     );
-    if (assets.length !== 11)
-      throw new Error(`Incomplete art cache: ${assets.length}`);
+    return assets.map((request) =>
+      new URL(request.url).pathname.split("/").at(-1),
+    );
   });
+  expect(cached.length).toBeGreaterThanOrEqual(17);
+  for (const actor of Object.values(characters)) {
+    for (const url of Object.values(actor.portraits))
+      expect(cached).toContain(url.split("/").at(-1));
+  }
   await page.getByRole("button", { name: "Далі" }).click();
   await context.setOffline(true);
   const failures: string[] = [];
@@ -172,4 +191,11 @@ test("reopens the production build offline after caching", async ({
   await resume.click();
   await expect(page.locator("article p")).toContainText("Спершу ти помічаєш");
   await expect(page.locator(".backdrop .incoming")).toBeVisible();
+  await page.locator(".continue").click();
+  const sprite = page.locator(".portrait .incoming");
+  await expect(sprite).toHaveAttribute("src", "./art/heroine-surprised.webp");
+  await sprite.evaluate((image) => (image as HTMLImageElement).decode());
+  await page.getByRole("button", { name: "Меню", exact: true }).click();
+  await page.getByRole("button", { name: "Галерея" }).click();
+  await expect(page.getByRole("heading", { name: "Галерея" })).toBeVisible();
 });

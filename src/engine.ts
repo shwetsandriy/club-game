@@ -1,11 +1,22 @@
 import { z } from "zod";
+import { direction } from "./direction.ts";
 
-const line = z.object({
+const cinematic = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  image: z.string().regex(/^\.\/art\/[a-z0-9-]+\.(webp|avif|png|jpe?g)$/),
+  title: z.string().min(1).optional(),
+  unlock: z.boolean().default(true),
+});
+const cgCue = cinematic.nullable().optional();
+export type Cinematic = z.infer<typeof cinematic>;
+
+const line = direction.extend({
   id: z.string().min(1),
   background: z.string().min(1).optional(),
   kind: z.enum(["dialogue", "narration", "thought"]),
   text: z.string().min(1),
   speaker: z.string().optional(),
+  cg: cgCue,
 });
 const option = z.object({
   id: z.string().min(1),
@@ -18,6 +29,7 @@ const choice = z.object({
   id: z.string().min(1),
   text: z.string().min(1),
   options: z.array(option).min(2),
+  cg: cgCue,
 });
 const episodeSchema = z.object({
   id: z.string().min(1),
@@ -37,13 +49,14 @@ type Scene = Pick<
   z.infer<typeof episodeSchema>["scenes"][number],
   "id" | "title"
 >;
-type Node = { id: string; scene: Scene } & (
+export type Node = { id: string; scene: Scene } & (
   | (z.infer<typeof line> & { next: string })
   | {
       kind: "choice";
       text: string;
       options: { id: string; label: string; next: string }[];
       background?: string;
+      cg?: Cinematic | null;
     }
   | { kind: "episodeEnd" }
 );
@@ -51,8 +64,16 @@ type Node = { id: string; scene: Scene } & (
 export function compileEpisode(data: unknown) {
   const { id, title, scenes } = episodeSchema.parse(data);
   const nodes = new Map<string, Node>();
+  const illustrations = new Map<string, Cinematic>();
   function add(node: Node) {
     if (nodes.has(node.id)) throw new Error(`Duplicate node: ${node.id}`);
+    if (node.kind !== "episodeEnd" && node.cg) {
+      const { id } = node.cg;
+      const existing = illustrations.get(id);
+      if (existing && JSON.stringify(existing) !== JSON.stringify(node.cg))
+        throw new Error(`Conflicting CG definitions: ${id}`);
+      illustrations.set(id, node.cg);
+    }
     nodes.set(node.id, node);
     return node.id;
   }
@@ -102,7 +123,7 @@ export function compileEpisode(data: unknown) {
       entry = add({ ...node, id: `${id}/${node.id}`, scene, options });
     }
   }
-  return { id, title, entry, nodes };
+  return { id, title, entry, nodes, illustrations };
 }
 
 export type Episode = ReturnType<typeof compileEpisode>;
@@ -133,4 +154,18 @@ export function advance(
     current: next,
     history: [...progress.history, { id: node.id, option: optionId }],
   };
+}
+
+export function activeCinematic(
+  episode: Episode,
+  progress: Progress,
+): Cinematic | undefined {
+  const current = episode.nodes.get(progress.current);
+  if (!current || current.kind === "episodeEnd") return;
+  if (current.cg !== undefined) return current.cg ?? undefined;
+  for (let i = progress.history.length - 1; i >= 0; i--) {
+    const item = episode.nodes.get(progress.history[i].id);
+    if (item && item.kind !== "episodeEnd" && item.cg !== undefined)
+      return item.cg ?? undefined;
+  }
 }

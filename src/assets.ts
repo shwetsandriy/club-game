@@ -11,12 +11,66 @@ export const backgrounds: Record<
   s5: { theme: "cellar", symbol: "23", image: "./art/hotel-basement.webp" },
 };
 
-export const characters: Record<string, { portrait?: string }> = {
-  Героїня: { portrait: "./art/heroine-neutral.webp" },
-  Доглядач: { portrait: "./art/caretaker-neutral.webp" },
-  Незнайомець: { portrait: "./art/caretaker-neutral.webp" },
-  Агата: { portrait: "./art/agatha-neutral.webp" },
-  Фелікс: { portrait: "./art/felix-neutral.webp" },
-  Морель: { portrait: "./art/morel-neutral.webp" },
-  Візник: {},
+import type { CharacterId, Emotion, Position } from "./direction";
+
+const aliases = new Map<string, CharacterId>([
+  ["Героїня", "heroine"],
+  ["Доглядач", "caretaker"],
+  ["Незнайомець", "caretaker"],
+  ["Агата", "agatha"],
+  ["Фелікс", "felix"],
+  ["Морель", "morel"],
+  ["Візник", "coachman"],
+]);
+export function characterId(speaker?: string): CharacterId | undefined {
+  if (!speaker) return;
+  return Object.hasOwn(characters, speaker)
+    ? (speaker as CharacterId)
+    : aliases.get(speaker);
+}
+
+type Sprites = Partial<Record<Emotion, string>>;
+type Character = {
+  portraits: Sprites;
+  outfits?: Record<string, Sprites>;
+  position?: Position;
+  scale?: number;
+  x?: number;
+  y?: number;
 };
+export const characters: Record<CharacterId, Character> = {
+  heroine: {
+    portraits: {
+      neutral: "./art/heroine-neutral.webp",
+      serious: "./art/heroine-serious.webp",
+      surprised: "./art/heroine-surprised.webp",
+      worried: "./art/heroine-worried.webp",
+    },
+  },
+  caretaker: {
+    portraits: {
+      neutral: "./art/caretaker-neutral.webp",
+      smirk: "./art/caretaker-smirk.webp",
+      serious: "./art/caretaker-serious.webp",
+      worried: "./art/caretaker-worried.webp",
+    },
+  },
+  agatha: { portraits: { neutral: "./art/agatha-neutral.webp" } },
+  felix: { portraits: { neutral: "./art/felix-neutral.webp" } },
+  morel: { portraits: { neutral: "./art/morel-neutral.webp" } },
+  coachman: { portraits: {} },
+};
+
+export function portraitFor(
+  id: CharacterId | undefined,
+  emotion: Emotion = "neutral",
+  outfit?: string,
+  failed?: ReadonlySet<string>,
+) {
+  if (!id) return;
+  const { portraits, outfits } = characters[id];
+  const set = outfit ? outfits?.[outfit] : portraits;
+  return [set?.[emotion], set?.neutral, portraits.neutral].find(
+    (url) => url && !failed?.has(url),
+  );
+}

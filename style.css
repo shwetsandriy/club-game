@@ -108,6 +108,121 @@ h2 {
   background: radial-gradient(ellipse at 54% 33%, #48312a, #12141a 75%);
   z-index: -1;
 }
+/* The standard scene stays ready underneath the cinematic image. */
+.cinematic,
+.cinematic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cinematic {
+  isolation: isolate;
+  overflow: hidden;
+}
+.cinematic img {
+  object-fit: cover;
+  object-position: 50% 42%;
+  background: var(--ink);
+  animation: cg-zoom 18s ease-out both;
+}
+.cinematic .incoming {
+  animation:
+    appear 320ms ease-in-out both,
+    cg-zoom 18s ease-out both;
+}
+.cinematic .outgoing {
+  animation:
+    disappear 320ms ease-in-out both,
+    cg-zoom 18s ease-out both;
+}
+.cinematic:has(.incoming):not(.awaiting-art) .outgoing {
+  animation-name: cg-hold, cg-zoom;
+}
+.scene .cinematic.awaiting-art .outgoing {
+  animation: cg-zoom 18s ease-out both;
+}
+@keyframes cg-hold {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cg-zoom {
+  to {
+    transform: scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .cinematic img {
+    animation-duration: 0.001s;
+    transform: none;
+  }
+  .scene .cinematic .outgoing {
+    visibility: hidden;
+  }
+  .scene .cinematic.awaiting-art .outgoing {
+    visibility: visible;
+  }
+}
+.still .scene .cinematic img {
+  animation-duration: 0.001s;
+  transform: none;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+.gallery-card {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #8a7156;
+  background: #171419;
+  color: var(--paper);
+}
+.gallery-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.gallery-card span {
+  display: block;
+  padding: 0.5rem;
+}
+.gallery-card.locked {
+  aspect-ratio: 2 / 3;
+  display: grid;
+  place-items: center;
+  color: #917b61;
+}
+dialog.gallery-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--top) var(--side) var(--bottom);
+  border: 0;
+  background: #08080b;
+  color: var(--paper);
+}
+.gallery-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+}
+.gallery-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .scene.road {
   background: radial-gradient(ellipse at 50% 35%, #324353, #131520 72%);
 }
@@ -163,6 +278,12 @@ h2 {
   animation: flurry 18s linear infinite;
 }
 .portrait {
+  --portrait-fade: 300ms;
+  isolation: isolate;
+  transform-origin: center top;
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
   position: absolute;
   inset: clamp(4.25rem, 12svh, 7rem) 0 auto;
   height: min(76svh, 49rem);
@@ -176,14 +297,51 @@ h2 {
   object-position: center top;
   filter: drop-shadow(0 0.35rem 1.2rem #090609a0);
 }
-.portrait .incoming {
-  animation: portrait-in 0.31s ease-out both;
+.portrait[data-position="left"] {
+  transform: translateX(-14%);
 }
-.awaiting-art .outgoing {
+.portrait[data-position="right"] {
+  transform: translateX(14%);
+}
+.portrait.secondary {
+  opacity: 0.72;
+}
+.scene.focus .portrait.active img {
+  scale: 1.035;
+  transform-origin: top center;
+}
+@media (min-width: 480px) {
+  .paired .portrait {
+    width: 74%;
+    margin-inline: auto;
+  }
+  .paired .portrait[data-position="left"] {
+    transform: translateX(-24%);
+  }
+  .paired .portrait[data-position="right"] {
+    transform: translateX(24%);
+  }
+}
+@media (max-width: 479px) {
+  .paired .secondary {
+    display: none;
+  }
+  .paired .active {
+    transform: none;
+  }
+}
+.portrait .incoming {
+  animation: appear var(--portrait-fade) ease-in-out both;
+  mix-blend-mode: plus-lighter;
+}
+.portrait .outgoing {
+  animation: disappear var(--portrait-fade) ease-in-out both;
+}
+.scene .awaiting-art .outgoing {
   animation: none;
   visibility: visible;
 }
-.awaiting-art .incoming {
+.scene .awaiting-art .incoming {
   animation: none;
   opacity: 0;
 }
@@ -207,6 +365,7 @@ h2 {
     #100d12 94%
   );
 }
+.gallery-screen .vignette,
 .episodes-screen .vignette,
 .history-screen .vignette,
 .settings-screen .vignette {
@@ -299,6 +458,7 @@ button:active {
 }
 .menu-links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.45rem;
 }
@@ -312,7 +472,7 @@ footer button,
   border-color: var(--rule);
 }
 .menu-links button {
-  flex: 1;
+  flex: 1 0 auto;
   font: var(--weight-semibold) var(--size-menu) / var(--leading-control)
     var(--font-display);
 }

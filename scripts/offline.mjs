@@ -14,8 +14,10 @@ const files = [
 ];
 const urls = [...new Set(files)];
 const hash = createHash("sha256");
-for (const url of urls.slice(1))
+for (const url of urls.slice(1)) {
+  hash.update(url);
   hash.update(await readFile("dist/" + url.slice(2)));
+}
 await writeFile(
   "dist/sw.js",
   `

@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Artwork } from "./Artwork";
 import { Dialogue, speeds, type Speed } from "./Dialogue";
-import { advance, compileEpisode, start, type Progress } from "./engine";
+import {
+  activeCinematic,
+  advance,
+  compileEpisode,
+  start,
+  type Episode,
+  type Progress,
+} from "./engine";
+import { readGallery, recordGallery } from "./gallery";
 import { read, write } from "./persistence";
 import script from "./story/episode-01.json";
 import { personalize } from "./story/personalization";
 import "../style.css";
 
-const episode = compileEpisode(script);
+const firstEpisode = compileEpisode(script);
+const Gallery = lazy(() => import("./GalleryScreen"));
 const settingsKey = "hotel.settings.v1";
-type Screen = "menu" | "episodes" | "game" | "history" | "settings";
+type Screen = "menu" | "episodes" | "game" | "history" | "settings" | "gallery";
 
 function loadSettings() {
   try {
@@ -26,7 +35,7 @@ function loadSettings() {
   }
 }
 
-export function App() {
+export function App({ episode = firstEpisode }: { episode?: Episode } = {}) {
   const [loaded] = useState(() => read(episode));
   const [progress, setProgress] = useState(loaded.progress);
   const [warning, setWarning] = useState(loaded.warning);
@@ -34,11 +43,20 @@ export function App() {
   const [returnTo, setReturnTo] = useState<Screen>("menu");
   const [settings, setSettings] = useState(loadSettings);
   const [confirm, setConfirm] = useState(false);
+  const [gallery, setGallery] = useState(readGallery);
   const heading = useRef<HTMLHeadingElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const lastStep = useRef<Progress | null>(null);
   const node = progress && episode.nodes.get(progress.current);
   const finished = node?.kind === "episodeEnd";
+  const cg =
+    screen === "game" && progress
+      ? activeCinematic(episode, progress)
+      : undefined;
+  useEffect(() => {
+    if (loaded.progress)
+      setGallery(recordGallery(episode, loaded.progress, readGallery()));
+  }, [episode, loaded.progress]);
   const location =
     screen === "game" && node
       ? node.kind === "episodeEnd"
@@ -62,6 +80,7 @@ export function App() {
 
   function commit(next: Progress) {
     setProgress(next);
+    setGallery(recordGallery(episode, next, gallery));
     setWarning(write(episode, next));
   }
 
@@ -111,16 +130,9 @@ export function App() {
     >
       <Artwork
         location={location}
-        speaker={
-          screen === "game" && node?.kind === "dialogue"
-            ? node.speaker
-            : undefined
-        }
-        moment={
-          screen === "game" && node?.id === "episode-01/s5/line-24"
-            ? "return-pressure"
-            : undefined
-        }
+        cg={cg}
+        episode={episode}
+        node={screen === "game" && node ? node : undefined}
       />
       {screen === "menu" && (
         <section className="end cover">
@@ -141,11 +153,21 @@ export function App() {
               Нова гра
             </button>
             <div className="menu-links">
+              <button onClick={() => setScreen("gallery")}>Галерея</button>
               <button onClick={() => setScreen("episodes")}>Серії</button>
               <button onClick={showSettings}>Налаштування</button>
             </div>
           </nav>
         </section>
+      )}
+      {screen === "gallery" && (
+        <Suspense fallback={<p role="status">Завантаження галереї…</p>}>
+          <Gallery
+            illustrations={episode.illustrations}
+            unlocked={gallery}
+            back={menu}
+          />
+        </Suspense>
       )}
       {screen === "episodes" && (
         <section className="end">
